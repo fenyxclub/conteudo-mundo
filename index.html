@@ -53,9 +53,10 @@ nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;padding:8px 2p
 </style>
 </head>
 <body>
-<header><h1>Conteúdo e Marketing</h1><div class="sub">Confeitaria Doce Maré · Salvador</div><div class="demo">DEMO com dados fictícios. Salva só neste aparelho.</div></header>
+<header><h1>Conteúdo e Marketing</h1><div class="sub">Descubra o que faz seus posts virarem pedidos</div><div class="demo hide" id="exb">Exemplo com dados fictícios (Confeitaria Doce Maré). Nada aqui é seu. <button class="g" id="exout" style="min-height:32px;padding:4px 10px;margin-left:6px">Sair do exemplo</button></div></header>
 <main>
 <section id="t-reg">
+<div id="wel" class="card hide"><h2>Bem-vindo</h2><p class="note">Está vazio porque é todo seu. Depois de cada post, anote em 1 minuto quantas pessoas viram e quantas chamaram no WhatsApp. Com alguns registros, o app mostra o que funciona melhor e sugere o próximo post. Tudo fica só neste aparelho.</p><div class="row"><button class="g" id="wex">Ver um exemplo</button></div></div>
 <div class="card"><h2>Registrar uma postagem</h2>
 <label>Tema do post</label><input id="tema" placeholder="Ex.: Bolo de pote sabor maracujá">
 <div class="grid"><div><label>Canal</label><select id="canal"><option>Instagram</option><option>TikTok</option><option>WhatsApp Status</option><option>Facebook</option></select></div>
@@ -68,7 +69,7 @@ nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;padding:8px 2p
 <div><label>Compartilharam</label><input id="com" type="number" inputmode="numeric" min="0" placeholder="0"></div>
 <div><label>Clicaram no link</label><input id="cli" type="number" inputmode="numeric" min="0" placeholder="0"></div>
 <div><label>Chamaram no WhatsApp</label><input id="msg" type="number" inputmode="numeric" min="0" placeholder="0"></div></div>
-<div class="row" style="margin-top:14px"><button class="p" id="add">Registrar post</button><button class="g" id="reset">Voltar aos exemplos</button></div></div>
+<div class="row" style="margin-top:14px"><button class="p" id="add">Registrar post</button><button class="g" id="reset">Apagar meus dados</button><button class="g" id="exin">Ver um exemplo</button></div></div>
 <div class="card"><h2>Últimos registros</h2><div id="lista"></div></div>
 </section>
 <section id="t-res" class="hide"><div id="res"></div></section>
@@ -78,12 +79,14 @@ nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;padding:8px 2p
 <p>Depois de cada postagem, você anota em 1 minuto o que aconteceu: quantas pessoas viram, curtiram, salvaram, compartilharam, clicaram e chamaram no WhatsApp.</p>
 <p>Com alguns registros, o app mostra <b>o que funciona melhor para o seu negócio</b>: qual canal, qual formato e qual tipo de gancho.</p>
 <p>A pontuação dá mais peso para o que vira venda: mensagem no WhatsApp vale 5, clique 2, salvar e compartilhar valem 3, curtida vale 1. A taxa é a pontuação dividida pelas pessoas alcançadas.</p>
-<p class="note">É uma ajuda para decidir o próximo post, não uma garantia de resultado. Nada é publicado por aqui. Os números do exemplo são inventados.</p></div></section>
+<p class="note">É uma ajuda para decidir o próximo post, não uma garantia de resultado. Nada é publicado por aqui. No modo exemplo, os números são inventados.</p></div></section>
 </main>
 <nav><button data-t="reg" aria-current="page">Registrar</button><button data-t="res">Resultados</button><button data-t="ideia">Próximo post</button><button data-t="como">Como funciona</button></nav>
 <div id="toast"></div>
 <script>
-const KEY="mundo-conteudo-v1";
+let EX=false;try{EX=localStorage.getItem("mundo-conteudo.mode")==="ex"}catch(e){}
+const KEY=EX?"mundo-conteudo-v1":"mundo-conteudo-real-v1";
+function setMode(m){try{localStorage.setItem("mundo-conteudo.mode",m)}catch(e){}location.reload()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function dAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
@@ -96,14 +99,14 @@ function seed(){return[
 {id:6,tema:"Promoção de fim de semana",canal:"TikTok",fmt:"Reels",gancho:"Promoção",dia:dAgo(3),alc:2500,cur:90,sal:10,com:8,cli:12,msg:2},
 {id:7,tema:"Dica: como guardar brigadeiro",canal:"Instagram",fmt:"Carrossel",gancho:"Dica",dia:dAgo(1),alc:1000,cur:85,sal:70,com:15,cli:20,msg:7}]}
 let S=JSON.parse(localStorage.getItem(KEY)||"null");
-if(!S){S=seed();save()}
+if(!S){S=EX?seed():[];save()}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 const pts=p=>p.cur+3*p.sal+3*p.com+2*p.cli+5*p.msg;
 const taxa=p=>p.alc?pts(p)/p.alc*100:0;
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
 function fd(d){const[a,b,c]=d.split("-");return c+"/"+b}
 function group(k){const m={};S.forEach(p=>{(m[p[k]]=m[p[k]]||{n:0,t:0,msg:0})});S.forEach(p=>{const g=m[p[k]];g.n++;g.t+=taxa(p);g.msg+=p.msg});return Object.entries(m).map(([n,g])=>({n,avg:g.t/g.n,cnt:g.n,msg:g.msg})).sort((a,b)=>b.avg-a.avg)}
-function lista(){const L=[...S].sort((a,b)=>b.dia.localeCompare(a.dia)||b.id-a.id);$("lista").innerHTML=L.length?L.map(p=>`<div class="li"><div><div class="tit">${esc(p.tema)}</div><div class="m">${fd(p.dia)} · ${esc(p.canal)} · ${esc(p.fmt)} · ${esc(p.gancho)}</div><div class="m">${p.alc} alcance · ${p.msg} WhatsApp · taxa ${taxa(p).toFixed(1)}%</div></div><button class="g" data-del="${p.id}">Remover</button></div>`).join(""):'<p class="note">Nenhum post ainda. Registre o primeiro acima.</p>'}
+function lista(){$("exb").classList.toggle("hide",!EX);$("wel").classList.toggle("hide",EX||S.length>0);const L=[...S].sort((a,b)=>b.dia.localeCompare(a.dia)||b.id-a.id);$("lista").innerHTML=L.length?L.map(p=>`<div class="li"><div><div class="tit">${esc(p.tema)}</div><div class="m">${fd(p.dia)} · ${esc(p.canal)} · ${esc(p.fmt)} · ${esc(p.gancho)}</div><div class="m">${p.alc} alcance · ${p.msg} WhatsApp · taxa ${taxa(p).toFixed(1)}%</div></div><button class="g" data-del="${p.id}">Remover</button></div>`).join(""):'<p class="note">Nenhum post ainda. Registre o primeiro acima.</p>'}
 function bars(k,title){const G=group(k);const mx=Math.max(...G.map(g=>g.avg),1);return`<div class="card"><h2>${title}</h2>`+G.map((g,i)=>`<div class="row" style="justify-content:space-between"><b>${i==0?"🏆 ":""}${esc(g.n)}</b><span class="note">taxa ${g.avg.toFixed(1)}% · ${g.cnt} post${g.cnt>1?"s":""} · ${g.msg} WhatsApp</span></div><div class="bar"><i style="width:${g.avg/mx*100}%"></i></div>`).join("")+`</div>`}
 function res(){if(!S.length){$("res").innerHTML='<div class="card"><p>Registre posts para ver o que funciona.</p></div>';return}
 const top=[...S].sort((a,b)=>taxa(b)-taxa(a))[0];const tm=S.reduce((s,p)=>s+p.msg,0);const ta=S.reduce((s,p)=>s+p.alc,0);
@@ -113,7 +116,7 @@ $("res").innerHTML=`<div class="card best"><h2>O que está funcionando</h2><div 
 <p class="note">Hoje o melhor formato é <b>${esc(gf.n)}</b>, o melhor canal é <b>${esc(gc.n)}</b> e o gancho que mais rende é <b>${esc(gg.n)}</b>. ${S.length<5?"Com poucos posts, é só um palpite.":""}</p></div>`+bars("fmt","Por formato")+bars("canal","Por canal")+bars("gancho","Por tipo de gancho")}
 function ideia(){if(!S.length){$("ideia").innerHTML='<div class="card"><p>Registre posts para receber uma sugestão.</p></div>';return}
 const f=group("fmt")[0].n,c=group("canal")[0].n,g=group("gancho")[0].n;
-const ex={"Pergunta":"Você prefere X ou Y? Responde aqui que eu separo o seu.","Bastidores":"Olha como é feito o seu pedido, do começo ao fim.","Promoção":"Só até domingo: peça 10 e leve um brinde.","Dica":"3 dicas para o seu doce durar mais e ficar perfeito.","Cliente feliz":"Veja o que a Dona Lúcia disse da encomenda dela."};
+const ex={"Pergunta":"Você prefere X ou Y? Responde aqui que eu separo o seu.","Bastidores":"Olha como é feito o seu pedido, do começo ao fim.","Promoção":"Só até domingo: peça 10 e leve um brinde.","Dica":"3 dicas para o seu doce durar mais e ficar perfeito.","Cliente feliz":"Veja o que uma cliente disse da encomenda dela."};
 const last=[...S].sort((a,b)=>b.dia.localeCompare(a.dia))[0];
 const txt=`${ex[g]} Peça pelo WhatsApp.`;
 $("ideia").innerHTML=`<div class="card best"><h2>Sugestão para o próximo post</h2><p><span class="pill">${esc(c)}</span><span class="pill">${esc(f)}</span><span class="pill">Gancho: ${esc(g)}</span></p><div class="msg">${esc(txt)}</div><p class="note">Baseado nos seus ${S.length} registros. Seu último post foi em ${fd(last.dia)}. ${S.length<5?"Com poucos registros, teste outras coisas também.":"Teste outro formato de vez em quando para não ficar repetido."}</p>
@@ -123,10 +126,11 @@ $("usar").onclick=()=>{$("tema").value=txt.slice(0,60);$("canal").value=c;$("fmt
 function show(t){["reg","res","ideia","como"].forEach(x=>$("t-"+x).classList.toggle("hide",x!==t));document.querySelectorAll("nav button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.t===t)||0);document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.t===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});if(t==="res")res();if(t==="ideia")ideia();window.scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 $("dia").value=dAgo(0);
-$("add").onclick=()=>{const tema=$("tema").value.trim(),alc=+$("alc").value;if(!tema){toast("Escreva o tema do post");return}if(!(alc>0)){toast("Informe quantas pessoas viram");return}
+$("add").onclick=()=>{if(EX){toast("Saia do exemplo para registrar os seus");return}const tema=$("tema").value.trim(),alc=+$("alc").value;if(!tema){toast("Escreva o tema do post");return}if(!(alc>0)){toast("Informe quantas pessoas viram");return}
 const n=k=>Math.max(0,+$(k).value||0);S.push({id:Date.now(),tema,canal:$("canal").value,fmt:$("fmt").value,gancho:$("gancho").value,dia:$("dia").value||dAgo(0),alc,cur:n("cur"),sal:n("sal"),com:n("com"),cli:n("cli"),msg:n("msg")});save();["tema","alc","cur","sal","com","cli","msg"].forEach(k=>$(k).value="");lista();toast("Post registrado")};
 $("lista").onclick=e=>{const id=e.target.dataset.del;if(id){S=S.filter(p=>p.id!=id);save();lista();toast("Removido")}};
-$("reset").onclick=()=>{S=seed();save();lista();toast("Exemplos de volta")};
+$("reset").onclick=()=>{if(EX){toast("Saia do exemplo primeiro");return}if(confirm("Apagar seus posts deste aparelho?")){S=[];save();lista();toast("Apagado")}};
+$("exin").onclick=()=>setMode("ex");$("wex").onclick=()=>setMode("ex");$("exout").onclick=()=>setMode("");
 lista();
 </script>
 </body></html>
